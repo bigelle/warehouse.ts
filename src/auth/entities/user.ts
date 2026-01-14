@@ -1,3 +1,5 @@
+import { UserRole } from "src/roles/role.enum";
+
 export class User {
     uuid: string;
     username: string;
@@ -16,8 +18,3 @@ export class User {
     }
 }
 
-export enum UserRole {
-    Admin = "admin",
-    Stockman = "stockman",
-    User = "user"
-}

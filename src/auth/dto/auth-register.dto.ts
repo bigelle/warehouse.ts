@@ -1,4 +1,4 @@
-import { UserRole } from "../entities/user";
+import { UserRole } from "src/roles/role.enum";
 
 export class AuthRegisterDto {
     username: string;

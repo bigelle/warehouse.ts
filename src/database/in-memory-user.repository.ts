@@ -1,6 +1,7 @@
-import { User, UserRole } from "src/auth/entities/user";
+import { User, } from "src/auth/entities/user";
 import { UserRepository } from "./user.repository.abstract";
 import { Injectable } from "@nestjs/common";
+import { UserRole } from "src/roles/role.enum";
 
 @Injectable()
 export class InMemoryUserRepository implements UserRepository {
