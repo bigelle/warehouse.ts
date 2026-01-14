@@ -1,4 +1,4 @@
-export class AuthRegisterResponse {
+export class AuthRegisterResponseDto {
     uuid: string
     created_at: Date
 

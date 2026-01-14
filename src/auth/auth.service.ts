@@ -3,7 +3,7 @@ import { AuthLoginDto } from './dto/auth-login.dto';
 import { AuthLoginResponseDto } from './dto/auth-login-response.dto';
 import { UserRepository } from 'src/database/user.repository.abstract';
 import { AuthRegisterDto } from './dto/auth-register.dto';
-import { AuthRegisterResponse } from './dto/auth-register-response.dto';
+import { AuthRegisterResponseDto } from './dto/auth-register-response.dto';
 import { checkPassword, hashPassword } from 'src/cryptos';
 import { USER_REPOSITORY } from 'src/database/user.repository.token';
 import { User } from './entities/user';
@@ -17,7 +17,7 @@ export class AuthService {
         private jwtService: JwtService,
     ){}
 
-    async create_account(authRegisterDto: AuthRegisterDto): Promise<AuthRegisterResponse> {
+    async create_account(authRegisterDto: AuthRegisterDto): Promise<AuthRegisterResponseDto> {
 
         const hashed = await hashPassword(authRegisterDto.password)
 
@@ -29,7 +29,7 @@ export class AuthService {
             throw new Error("can not create user", { cause: e })
         }
 
-        return new AuthRegisterResponse(uuid)
+        return new AuthRegisterResponseDto(uuid)
     }
 
     async login(authLoginDto: AuthLoginDto): Promise<AuthLoginResponseDto> {
