@@ -7,6 +7,14 @@ import { UserRole } from "src/roles/role.enum";
 export class InMemoryUserRepository implements UserRepository {
     private users: User[] = [];
 
+    constructor() {
+        const user = new User("user", "$2b$10$a0otn9jZa2BF8I67Jzcjje5JC3cB/Mm0J/Q5275czACGvKkr0N/sG", UserRole.User);
+        const stockman = new User("stockman", "$2b$10$RTZR1V15H6OW1aBs6t7KbOFDVxwuMHwk3JNS102lyIdZ.LQV1uaeW", UserRole.Stockman);
+        const admin = new User("admin", "$2b$10$VhY2zz/Ylf0jjsbesEWyxepniQvVXOA9KbGNpP79DGb8btPGO205y", UserRole.Admin);
+
+        this.users.push(user, stockman, admin);
+    }
+
     getUserByName(name: string): User {
         const user = this.users.find(u => u.username === name);
 

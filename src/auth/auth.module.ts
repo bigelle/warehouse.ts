@@ -6,11 +6,13 @@ import { InMemoryUserRepository } from 'src/database/in-memory-user.repository';
 import { PgUserRepository } from 'src/database/pg-user.repository';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { AuthGuard } from './auth.guard';
 
 @Module({
     controllers: [AuthController],
     providers: [
         AuthService,
+        AuthGuard,
 
         {
             provide: USER_REPOSITORY,
@@ -27,6 +29,6 @@ import { ConfigService } from '@nestjs/config';
             })
         })
     ],
-    exports: [AuthService],
+    exports: [AuthService, AuthGuard, JwtModule],
 })
 export class AuthModule { }
