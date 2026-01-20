@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { USER_REPOSITORY } from 'src/database/user.repository.token';
@@ -7,6 +7,7 @@ import { PgUserRepository } from 'src/database/pg-user.repository';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from './auth.guard';
+import { DatabaseModule } from 'src/database/database.module';
 
 @Module({
     controllers: [AuthController],
@@ -16,11 +17,27 @@ import { AuthGuard } from './auth.guard';
 
         {
             provide: USER_REPOSITORY,
-            useClass:
-                process.env.DB_DRIVER == "pg" ? PgUserRepository : InMemoryUserRepository,
-        },
+            useFactory: (
+                config: ConfigService,
+                pgRepo: PgUserRepository,
+                memRepo: InMemoryUserRepository,
+            ) => {
+                const logger = new Logger('UserRepo');
+                const driver = config.getOrThrow<'pg' | 'memory'>('DB_DRIVER');
+
+                if (driver === 'pg') {
+                    logger.log('Using PgUserRepository');
+                    return pgRepo;
+                }
+
+                logger.warn('Using InMemoryUserRepository');
+                return memRepo;
+            },
+            inject: [ConfigService, PgUserRepository, InMemoryUserRepository],
+        }
     ],
     imports: [
+        DatabaseModule,
         JwtModule.registerAsync({
             inject: [ConfigService],
             useFactory: (config: ConfigService) => ({

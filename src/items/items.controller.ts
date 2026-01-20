@@ -38,8 +38,7 @@ export class ItemsController {
     @Delete(":uuid")
     @Roles(UserRole.Admin)
     deleteItem(@Param("uuid") uuid: string) {
-        this.itemsService.deleteItem(uuid);
-        return { ok: true };
+        return this.itemsService.deleteItem(uuid);
     }
 
     @Post(":uuid/restock")

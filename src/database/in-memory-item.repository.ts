@@ -3,22 +3,20 @@ import { Item } from "src/items/entities/item";
 import { ItemRepository } from "./item.repository.abstract";
 
 @Injectable()
-export class InMemoryItemRepository implements ItemRepository {
+export class InMemoryItemRepository extends ItemRepository {
     private items: Item[] = [];
 
     constructor() {
-        this.items.push(
-            new Item("Widget A", "Standard widget", 120),
-            new Item("Gizmo B", "High-torque gizmo", 45),
-            new Item("Bolt Pack", "Box of 50 bolts", 300),
-        );
+        super()
     }
 
-    getAllItems(): Item[] {
-        return [...this.items];
+    async getAllItems(page: number, quantity: number): Promise<Item[]> {
+        const start = page * quantity;
+        const end = (page + 1) * quantity;
+        return this.items.slice(start, end)
     }
 
-    getItemByUuid(uuid: string): Item {
+    async getItemByUuid(uuid: string): Promise<Item> {
         const item = this.items.find(i => i.uuid === uuid);
 
         if (!item) {
@@ -28,14 +26,23 @@ export class InMemoryItemRepository implements ItemRepository {
         return item;
     }
 
-    createItem(name: string, description?: string, quantity: number = 0): [string, Date] {
-        const item = new Item(name, description, quantity);
+    async createItem(name: string, description?: string, quantity: number = 0): Promise<Item> {
+        const now = new Date;
+        const item = {
+            uuid: crypto.randomUUID(),
+            name: name,
+            description: description,
+            quantity: quantity,
+            created_at: now,
+            updated_at: now,
+        }
+
         this.items.push(item);
-        return [item.uuid, new Date()];
+        return item;
     }
 
-    updateItem(uuid: string, name?: string, description?: string): Item {
-        const item = this.getItemByUuid(uuid);
+    async updateItem(uuid: string, name?: string, description?: string): Promise<Item> {
+        const item = await this.getItemByUuid(uuid);
 
         if (name !== undefined) {
             item.name = name;
@@ -48,7 +55,7 @@ export class InMemoryItemRepository implements ItemRepository {
         return item;
     }
 
-    deleteItem(uuid: string): void {
+    async deleteItem(uuid: string): Promise<void> {
         const index = this.items.findIndex(i => i.uuid === uuid);
         if (index === -1) {
             throw new Error("item not found");
@@ -56,8 +63,8 @@ export class InMemoryItemRepository implements ItemRepository {
         this.items.splice(index, 1);
     }
 
-    adjustStock(uuid: string, delta: number): Item {
-        const item = this.getItemByUuid(uuid);
+    async adjustStock(uuid: string, delta: number): Promise<Item> {
+        const item = await this.getItemByUuid(uuid);
         item.quantity += delta;
         item.updated_at = new Date();
         return item;

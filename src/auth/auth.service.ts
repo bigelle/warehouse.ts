@@ -21,22 +21,22 @@ export class AuthService {
 
         const hashed = await hashPassword(authRegisterDto.password)
 
-        var uuid: string;
-        var created_at: Date;
+        let uuid: string;
+        let created_at: Date;
         try {
-            [uuid, created_at] = this.users.createUser(authRegisterDto.username, hashed, authRegisterDto.role)
+            [uuid, created_at] = await this.users.createUser(authRegisterDto.username, hashed, authRegisterDto.role)
         } catch (e) {
             throw new Error("can not create user", { cause: e })
         }
 
-        return new AuthRegisterResponseDto(uuid)
+        return new AuthRegisterResponseDto(uuid, created_at)
     }
 
     async login(authLoginDto: AuthLoginDto): Promise<AuthLoginResponseDto> {
-        var user: User;
+        let user: User;
 
         try {
-            user = this.users.getUserByName(authLoginDto.username)
+            user = await this.users.getUserByName(authLoginDto.username)
         } catch (e) {
             console.error("getting user from db:", e)
             throw new Error("invalid username or password")

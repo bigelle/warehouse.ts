@@ -1,20 +1,25 @@
 import { UserRole } from "src/roles/role.enum";
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
+@Entity("User")
 export class User {
+    @PrimaryGeneratedColumn("uuid")
     uuid: string;
-    username: string;
-    hashed_password: string;
-    role: UserRole;
-    created_at: Date;
-    updated_at: Date;
 
-    constructor(username: string, password: string, role: UserRole) {
-        this.uuid = crypto.randomUUID();
-        this.username = username;
-        this.hashed_password = password;
-        this.role = role;
-        this.created_at = new Date();
-        this.updated_at = new Date();
-    }
+    @Index({ unique: true })
+    @Column({ type: "varchar", length: 64, unique: true })
+    username: string;
+
+    @Column({ type: "varchar", length: 255 })
+    hashed_password: string;
+
+    @Column({ type: "varchar", length: 16 })
+    role: UserRole;
+
+    @CreateDateColumn({ type: "timestamptz" })
+    created_at: Date;
+
+    @UpdateDateColumn({ type: "timestamptz" })
+    updated_at: Date;
 }
 

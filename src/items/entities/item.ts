@@ -1,17 +1,23 @@
-export class Item {
-    uuid: string;
-    name: string;
-    description?: string;
-    quantity: number;
-    created_at: Date;
-    updated_at: Date;
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
-    constructor(name: string, description?: string, quantity: number = 0) {
-        this.uuid = crypto.randomUUID();
-        this.name = name;
-        this.description = description;
-        this.quantity = quantity;
-        this.created_at = new Date();
-        this.updated_at = new Date();
-    }
+@Entity("Item")
+export class Item {
+    @PrimaryGeneratedColumn("uuid")
+    uuid: string;
+
+    @Index({ unique: true })
+    @Column({ type: "varchar", length: 64, unique: true })
+    name: string;
+
+    @Column({ type: "varchar", length: 300 })
+    description?: string;
+
+    @Column({ type: "int", })
+    quantity: number;
+
+    @CreateDateColumn({ type: "timestamptz" })
+    created_at: Date;
+
+    @UpdateDateColumn({ type: "timestamptz" })
+    updated_at: Date;
 }

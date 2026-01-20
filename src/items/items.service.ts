@@ -9,6 +9,10 @@ import { TransactionBroker } from "src/transactions/transaction-broker.abstract"
 import { TransactionAction } from "src/transactions/transaction-action.enum";
 import { TransactionEventDto } from "src/transactions/dto/transaction-event.dto";
 import { UserRole } from "src/roles/role.enum";
+import { ListItemsDto } from "./dto/list-items.dto";
+import { CreateItemResponseDto } from "./dto/create-item-response.dto";
+import { ItemResponseDto } from "./dto/item-response.dto";
+import { DeleteItemResponseDto } from "./dto/delete-item-response.dto";
 
 export interface RequestUser {
     sub: string;
@@ -25,55 +29,60 @@ export class ItemsService {
         private readonly broker: TransactionBroker,
     ) { }
 
-    listItems(): Item[] {
-        return this.items.getAllItems();
+    async listItems(dto: ListItemsDto = {}): Promise<ItemResponseDto[]> {
+        let page = dto.page ?? 1;
+        let limit = dto.limit ?? 20;
+
+        const items = await this.items.getAllItems(page, limit);
+        return items.map(item => this.toItemResponse(item));
     }
 
-    getItem(uuid: string): Item {
-        return this.items.getItemByUuid(uuid);
+    async getItem(uuid: string): Promise<ItemResponseDto> {
+        const item = await this.items.getItemByUuid(uuid);
+        return this.toItemResponse(item);
     }
 
-    createItem(dto: CreateItemDto): Item {
+    async createItem(dto: CreateItemDto): Promise<CreateItemResponseDto> {
         const quantity = dto.quantity ?? 0;
         if (quantity < 0) {
             throw new BadRequestException("quantity must be zero or greater");
         }
 
-        const [uuid] = this.items.createItem(dto.name, dto.description, quantity);
-        return this.items.getItemByUuid(uuid);
+        const item = await this.items.createItem(dto.name, dto.description, quantity);
+        return {
+            uuid: item.uuid,
+            created_at: item.created_at
+        }
     }
 
-    updateItem(uuid: string, dto: UpdateItemDto): Item {
-        return this.items.updateItem(uuid, dto.name, dto.description);
+    async updateItem(uuid: string, dto: UpdateItemDto): Promise<ItemResponseDto> {
+        const item = await this.items.updateItem(uuid, dto.name, dto.description);
+        return this.toItemResponse(item);
     }
 
-    deleteItem(uuid: string): void {
-        this.items.deleteItem(uuid);
+    async deleteItem(uuid: string): Promise<DeleteItemResponseDto> {
+        await this.items.deleteItem(uuid);
+        return { ok: true };
     }
 
-    restock(uuid: string, quantity: number, user: RequestUser): Item {
+    async restock(uuid: string, quantity: number, user: RequestUser): Promise<ItemResponseDto> {
         if (quantity <= 0) {
             throw new BadRequestException("quantity must be greater than zero");
         }
 
-        const item = this.items.adjustStock(uuid, quantity);
+        const item = await this.items.adjustStock(uuid, quantity);
         this.publishTransaction(user, TransactionAction.Restock, quantity, item);
-        return item;
+        return this.toItemResponse(item);
     }
 
-    withdraw(uuid: string, quantity: number, user: RequestUser): Item {
+    async withdraw(uuid: string, quantity: number, user: RequestUser): Promise<ItemResponseDto> {
         if (quantity <= 0) {
             throw new BadRequestException("quantity must be greater than zero");
         }
 
-        const item = this.items.getItemByUuid(uuid);
-        if (item.quantity < quantity) {
-            throw new BadRequestException("not enough stock available");
-        }
-
-        const updated = this.items.adjustStock(uuid, -quantity);
+        const updated = await this.items.adjustStock(uuid, -quantity);
         this.publishTransaction(user, TransactionAction.Withdraw, quantity, updated);
-        return updated;
+        return this.toItemResponse(updated);
     }
 
     private publishTransaction(
@@ -91,5 +100,16 @@ export class ItemsService {
             description,
         );
         this.broker.publish(event);
+    }
+
+    private toItemResponse(item: Item): ItemResponseDto {
+        return {
+            uuid: item.uuid,
+            name: item.name,
+            description: item.description,
+            quantity: item.quantity,
+            created_at: item.created_at,
+            updated_at: item.updated_at,
+        };
     }
 }
