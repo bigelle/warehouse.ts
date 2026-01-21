@@ -1,5 +1,5 @@
 import { DataSource, DeleteResult, Repository, UpdateResult } from "typeorm";
-import { ItemRepository } from "./item.repository.abstract";
+import { ItemCursor, ItemRepository } from "./item.repository.abstract";
 import { Item } from "src/items/entities/item";
 import { BadRequestException, ConflictException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -14,23 +14,44 @@ export class PgItemRepository extends ItemRepository {
         super()
     }
 
-    async getAllItems(page: number, limit: number): Promise<Item[]> {
-        return this.repo.find({
-            skip: (page - 1) * limit,
-            take: limit,
-            order: {
-                created_at: "DESC"
+    async getAllItems(limit: number, cursor?: ItemCursor): Promise<Item[]> {
+        const qb = this.repo.createQueryBuilder('e')
+            .orderBy("e.created_at", "DESC")
+            .addOrderBy("e.uuid", "DESC")
+            .take(limit);
+
+        if (cursor) {
+            const cursorDate = cursor.date
+                ? new Date(cursor.date)
+                : undefined;
+
+            if (cursorDate && Number.isNaN(cursorDate.getTime())) {
+                throw new BadRequestException('Invalid cursor date');
             }
-        })
+
+            if (cursorDate && cursor?.uuid) {
+                qb.andWhere(
+                    '(i.createdAt < :dt) OR (i.createdAt = :dt AND i.uuid < :uuid)',
+                    {
+                        dt: cursorDate,
+                        uuid: cursor.uuid,
+                    },
+                );
+            }
+        }
+
+        return await qb.getMany()
     }
 
     async getItemByUuid(uuid: string): Promise<Item> {
         const item = await this.repo.findOne({
             where: { uuid },
         })
+
         if (!item) {
             throw new NotFoundException("Item not found")
         }
+
         return item
     }
 

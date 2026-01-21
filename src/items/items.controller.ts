@@ -7,6 +7,7 @@ import { AuthGuard } from "src/auth/auth.guard";
 import { RolesGuard } from "src/roles/roles.guard";
 import { Roles } from "src/roles/role.decorator";
 import { UserRole } from "src/roles/role.enum";
+import { ItemRestockDto } from "./dto/item-restock.dto";
 
 @Controller("items")
 @UseGuards(AuthGuard, RolesGuard)
@@ -43,13 +44,15 @@ export class ItemsController {
 
     @Post(":uuid/restock")
     @Roles([UserRole.Stockman, UserRole.Admin])
-    restock(@Param("uuid") uuid: string, @Body() dto: AdjustStockDto, @Request() req: Request) {
-        return this.itemsService.restock(uuid, dto.quantity, req["user"]);
+    @UseGuards(AuthGuard)
+    restock(@Param("uuid") item_uuid: string, @Body() dto: AdjustStockDto, @Request() req: Request) {
+        return this.itemsService.restock(req["user"].sub, item_uuid, dto);
     }
 
     @Post(":uuid/withdraw")
     @Roles([UserRole.Stockman, UserRole.Admin])
-    withdraw(@Param("uuid") uuid: string, @Body() dto: AdjustStockDto, @Request() req: Request) {
-        return this.itemsService.withdraw(uuid, dto.quantity, req["user"]);
+    @UseGuards(AuthGuard)
+    withdraw(@Param("uuid") item_uuid: string, @Body() dto: AdjustStockDto, @Request() req: Request) {
+        return this.itemsService.withdraw(req["user"].sub, item_uuid, dto);
     }
 }

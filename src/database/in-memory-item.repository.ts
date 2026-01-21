@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { Item } from "src/items/entities/item";
-import { ItemRepository } from "./item.repository.abstract";
+import { ItemCursor, ItemRepository } from "./item.repository.abstract";
+import { Transaction } from "typeorm";
 
 @Injectable()
 export class InMemoryItemRepository extends ItemRepository {
@@ -10,10 +11,29 @@ export class InMemoryItemRepository extends ItemRepository {
         super()
     }
 
-    async getAllItems(page: number, quantity: number): Promise<Item[]> {
-        const start = page * quantity;
-        const end = (page + 1) * quantity;
-        return this.items.slice(start, end)
+    async getAllItems(limit: number, cursor?: ItemCursor): Promise<Item[]> {
+        let items = [...this.items].sort((a, b) => {
+            const created = b.created_at.getTime() - a.created_at.getTime();
+            if (created !== 0) return created;
+            return b.uuid.localeCompare(a.uuid);
+        });
+
+        if (cursor) {
+            const cursorDate = cursor.date ? new Date(cursor.date) : undefined;
+            if (cursorDate && Number.isNaN(cursorDate.getTime())) {
+                throw new Error("Invalid cursor date");
+            }
+
+
+            if (cursorDate && cursor?.uuid) {
+                items = items.filter((i) =>
+                    i.created_at < cursorDate
+                    || (i.created_at.getTime() === cursorDate.getTime() && i.uuid < cursor.uuid)
+                );
+            }
+        }
+
+        return items.slice(0, limit);
     }
 
     async getItemByUuid(uuid: string): Promise<Item> {
@@ -33,6 +53,7 @@ export class InMemoryItemRepository extends ItemRepository {
             name: name,
             description: description,
             quantity: quantity,
+            transactions: [],
             created_at: now,
             updated_at: now,
         }

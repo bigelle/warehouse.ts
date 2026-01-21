@@ -4,15 +4,16 @@ import { ItemRepository } from "src/database/item.repository.abstract";
 import { CreateItemDto } from "./dto/create-item.dto";
 import { UpdateItemDto } from "./dto/update-item.dto";
 import { Item } from "./entities/item";
-import { TRANSACTION_BROKER } from "src/transactions/transaction-broker.token";
-import { TransactionBroker } from "src/transactions/transaction-broker.abstract";
 import { TransactionAction } from "src/transactions/transaction-action.enum";
-import { TransactionEventDto } from "src/transactions/dto/transaction-event.dto";
 import { UserRole } from "src/roles/role.enum";
 import { ListItemsDto } from "./dto/list-items.dto";
 import { CreateItemResponseDto } from "./dto/create-item-response.dto";
 import { ItemResponseDto } from "./dto/item-response.dto";
 import { DeleteItemResponseDto } from "./dto/delete-item-response.dto";
+import { TransactionQueueService } from "src/transaction-queue/transaction-queue.service";
+import { ItemWithdrawDto } from "./dto/item-withdraw.dto";
+import { ItemRestockDto } from "./dto/item-restock.dto";
+import { AdjustStockDto } from "./dto/adjust-stock.dto";
 
 export interface RequestUser {
     sub: string;
@@ -25,15 +26,12 @@ export class ItemsService {
     constructor(
         @Inject(ITEM_REPOSITORY)
         private readonly items: ItemRepository,
-        @Inject(TRANSACTION_BROKER)
-        private readonly broker: TransactionBroker,
+        private readonly queue: TransactionQueueService,
     ) { }
 
     async listItems(dto: ListItemsDto = {}): Promise<ItemResponseDto[]> {
-        let page = dto.page ?? 1;
-        let limit = dto.limit ?? 20;
-
-        const items = await this.items.getAllItems(page, limit);
+        const limit = dto.limit ?? 20;
+        const items = await this.items.getAllItems(limit);
         return items.map(item => this.toItemResponse(item));
     }
 
@@ -65,41 +63,38 @@ export class ItemsService {
         return { ok: true };
     }
 
-    async restock(uuid: string, quantity: number, user: RequestUser): Promise<ItemResponseDto> {
-        if (quantity <= 0) {
+    async restock(user_uuid: string, item_uuid: string, dto: AdjustStockDto): Promise<ItemResponseDto> {
+        if (dto.quantity <= 0) {
             throw new BadRequestException("quantity must be greater than zero");
         }
 
-        const item = await this.items.adjustStock(uuid, quantity);
-        this.publishTransaction(user, TransactionAction.Restock, quantity, item);
+        const item = await this.items.adjustStock(item_uuid, dto.quantity);
+        await this.queue.enqueuePublishTransaction({
+            requestID: crypto.randomUUID(), //FIXME: get from middleware
+            userUUID: user_uuid,
+            itemUUID: item_uuid,
+            quantity: dto.quantity,
+            action: TransactionAction.Restock,
+            createdAtISO: new Date().toISOString(),
+        });
         return this.toItemResponse(item);
     }
 
-    async withdraw(uuid: string, quantity: number, user: RequestUser): Promise<ItemResponseDto> {
-        if (quantity <= 0) {
+    async withdraw(user_uuid: string, item_uuid: string, dto: AdjustStockDto): Promise<ItemResponseDto> {
+        if (dto.quantity <= 0) {
             throw new BadRequestException("quantity must be greater than zero");
         }
 
-        const updated = await this.items.adjustStock(uuid, -quantity);
-        this.publishTransaction(user, TransactionAction.Withdraw, quantity, updated);
+        const updated = await this.items.adjustStock(item_uuid, -dto.quantity);
+        await this.queue.enqueuePublishTransaction({
+            requestID: crypto.randomUUID(), //FIXME: get from middleware
+            userUUID: user_uuid,
+            itemUUID: item_uuid,
+            quantity: dto.quantity,
+            action: TransactionAction.Withdraw,
+            createdAtISO: new Date().toISOString(),
+        });
         return this.toItemResponse(updated);
-    }
-
-    private publishTransaction(
-        user: RequestUser,
-        action: TransactionAction,
-        quantity: number,
-        item: Item,
-    ): void {
-        const description = `${action} for ${item.name} (${item.uuid})`;
-        const event = new TransactionEventDto(
-            user.sub,
-            user.username,
-            action,
-            quantity,
-            description,
-        );
-        this.broker.publish(event);
     }
 
     private toItemResponse(item: Item): ItemResponseDto {

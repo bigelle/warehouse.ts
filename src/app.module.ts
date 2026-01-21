@@ -9,6 +9,9 @@ import { TransactionsModule } from './transactions/transactions.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './auth/entities/user';
 import { Item } from './items/entities/item';
+import { BullModule } from '@nestjs/bullmq';
+import { TransactionQueueModule } from './transaction-queue/transaction-queue.module';
+import { Transaction } from './transactions/entities/transaction';
 
 @Module({
     imports: [
@@ -27,7 +30,7 @@ import { Item } from './items/entities/item';
                     return {
                         type: "sqlite",
                         database: ":memory:",
-                        entities: [User, Item],
+                        entities: [User, Item,Transaction],
                         synchronize: false,
                     }
                 }
@@ -39,11 +42,23 @@ import { Item } from './items/entities/item';
                     username: config.getOrThrow("PG_USERNAME"),
                     password: config.getOrThrow("PG_PASSWORD"),
                     database: config.getOrThrow("PG_DB"),
-                    entities: [User, Item],
+                    entities: [User, Item, Transaction],
                     synchronize: true,
                 }
-            }
-        })
+            },
+        }),
+        BullModule.forRootAsync({
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => ({
+                connection: {
+                    host: config.getOrThrow("REDIS_HOST"),
+                    port: config.getOrThrow("REDIS_PORT"),
+                    username: config.getOrThrow("REDIS_USERNAME"),
+                    password: config.getOrThrow("REDIS_PASSWORD")
+                }
+            })
+        }),
+        TransactionQueueModule,
     ],
     controllers: [AppController],
     providers: [AppService],

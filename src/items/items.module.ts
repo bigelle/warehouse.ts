@@ -9,6 +9,7 @@ import { TransactionsModule } from "src/transactions/transactions.module";
 import { ConfigService } from "@nestjs/config";
 import { PgItemRepository } from "src/database/pg-item.repository";
 import { DatabaseModule } from "src/database/database.module";
+import { TransactionQueueModule } from "src/transaction-queue/transaction-queue.module";
 
 @Module({
     controllers: [ItemsController],
@@ -40,6 +41,7 @@ import { DatabaseModule } from "src/database/database.module";
         AuthModule,
         TransactionsModule,
         DatabaseModule,
+        TransactionQueueModule,
     ],
 })
 export class ItemsModule { }

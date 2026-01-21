@@ -18,22 +18,22 @@ export class TransactionsService {
         private readonly transactions: TransactionRepository,
     ) { }
 
-    listTransactions(user: RequestUser): Transaction[] {
-        return this.transactions.getAllTransactions();
+    async listTransactions(user: RequestUser): Promise<Transaction[]> {
+        return await this.transactions.getAllTransactions(20);
     }
 
-    getTransaction(uuid: string, user: RequestUser): Transaction {
-        return this.transactions.getTransactionByUuid(uuid);
+    async getTransaction(uuid: string, user: RequestUser): Promise<Transaction> {
+        return await this.transactions.getTransactionByUuid(uuid);
     }
 
-    updateTransaction(uuid: string, dto: UpdateTransactionDto): Transaction {
+    async updateTransaction(uuid: string, dto: UpdateTransactionDto): Promise<Transaction> {
         if (dto.quantity !== undefined && dto.quantity <= 0) {
             throw new BadRequestException("quantity must be greater than zero");
         }
-        return this.transactions.updateTransaction(uuid, dto.quantity, dto.description);
+        return await this.transactions.updateTransaction(uuid, dto.quantity, dto.description);
     }
 
-    deleteTransaction(uuid: string): void {
-        this.transactions.deleteTransaction(uuid);
+    async deleteTransaction(uuid: string): Promise<void> {
+        await this.transactions.deleteTransaction(uuid);
     }
 }

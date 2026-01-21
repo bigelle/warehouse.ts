@@ -1,4 +1,5 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Transaction } from "src/transactions/entities/transaction";
+import { Column, CreateDateColumn, Entity, Index, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
 @Entity("Item")
 export class Item {
@@ -15,9 +16,12 @@ export class Item {
     @Column({ type: "int", })
     quantity: number;
 
-    @CreateDateColumn({ type: "timestamptz" })
+    @OneToMany(() => Transaction, (transaction) => transaction.item)
+    transactions: Transaction[]
+
+    @CreateDateColumn({ name: "created_at", type: "timestamptz" })
     created_at: Date;
 
-    @UpdateDateColumn({ type: "timestamptz" })
+    @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
     updated_at: Date;
 }

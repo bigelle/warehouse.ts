@@ -46,7 +46,7 @@ export class AuthService {
             throw new Error("invalid username or password")
         }
 
-        const payload = { sub: user.uuid, username: user.username, role: user.role };
+        const payload = { sub: user.username, username: user.uuid, role: user.role };
 
         return new AuthLoginResponseDto(user.uuid, await this.jwtService.signAsync(payload))
     }

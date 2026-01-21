@@ -39,6 +39,7 @@ export class InMemoryUserRepository extends UserRepository {
             username: name,
             hashed_password: password,
             role: role,
+            transactions: [],
             created_at: now,
             updated_at: now,
         });

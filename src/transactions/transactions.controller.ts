@@ -12,25 +12,25 @@ export class TransactionsController {
     constructor(private transactionsService: TransactionsService) { }
 
     @Get()
-    listTransactions(@Request() req: Request) {
-        return this.transactionsService.listTransactions(req["user"]);
+    async listTransactions(@Request() req: Request) {
+        return await this.transactionsService.listTransactions(req["user"]);
     }
 
     @Get(":uuid")
-    getTransaction(@Param("uuid") uuid: string, @Request() req: Request) {
-        return this.transactionsService.getTransaction(uuid, req["user"]);
+    async getTransaction(@Param("uuid") uuid: string, @Request() req: Request) {
+        return await this.transactionsService.getTransaction(uuid, req["user"]);
     }
 
     @Patch(":uuid")
     @Roles([UserRole.Stockman, UserRole.Admin])
-    updateTransaction(@Param("uuid") uuid: string, @Body() dto: UpdateTransactionDto) {
-        return this.transactionsService.updateTransaction(uuid, dto);
+    async updateTransaction(@Param("uuid") uuid: string, @Body() dto: UpdateTransactionDto) {
+        return await this.transactionsService.updateTransaction(uuid, dto);
     }
 
     @Delete(":uuid")
     @Roles(UserRole.Admin)
-    deleteTransaction(@Param("uuid") uuid: string) {
-        this.transactionsService.deleteTransaction(uuid);
+    async deleteTransaction(@Param("uuid") uuid: string) {
+        await this.transactionsService.deleteTransaction(uuid);
         return { ok: true };
     }
 }
