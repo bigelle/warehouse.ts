@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { TransactionRepository } from "src/database/transaction.repository.abstract";
 import { TRANSACTION_REPOSITORY } from "src/database/transaction.repository.token";
 import { UpdateTransactionDto } from "./dto/update-transaction.dto";
@@ -19,10 +19,12 @@ export class TransactionsService {
     ) { }
 
     async listTransactions(user: RequestUser): Promise<Transaction[]> {
+        user
         return await this.transactions.getAllTransactions(20);
     }
 
     async getTransaction(uuid: string, user: RequestUser): Promise<Transaction> {
+        user
         return await this.transactions.getTransactionByUuid(uuid);
     }
 

@@ -5,19 +5,12 @@ import { CreateItemDto } from "./dto/create-item.dto";
 import { UpdateItemDto } from "./dto/update-item.dto";
 import { Item } from "./entities/item";
 import { TransactionAction } from "src/transactions/transaction-action.enum";
-import { UserRole } from "src/roles/role.enum";
 import { ListItemsDto } from "./dto/list-items.dto";
 import { CreateItemResponseDto } from "./dto/create-item-response.dto";
 import { ItemResponseDto } from "./dto/item-response.dto";
 import { DeleteItemResponseDto } from "./dto/delete-item-response.dto";
 import { TransactionQueueService } from "src/transaction-queue/transaction-queue.service";
 import { AdjustStockDto } from "./dto/adjust-stock.dto";
-
-export interface RequestUser {
-    sub: string;
-    username: string;
-    role: UserRole;
-}
 
 @Injectable()
 export class ItemsService {

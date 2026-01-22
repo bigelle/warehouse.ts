@@ -1,108 +1,57 @@
 # Warehouse API
 
-## Predefined accounts (in-memory)
+Inventory and transaction tracking API built with NestJS, focused on clean architecture, performance-sensitive flows, and easy local debugging.
 
-Use these credentials to log in and test role-based access:
+## Highlights
 
-- user / user (role: user)
-- stockman / stockman (role: stockman)
-- admin / admin (role: admin)
+- **Repository pattern for data access**: domain services depend on abstract repositories, with interchangeable Postgres and in-memory implementations.
+- **Fast debugging mode**: switch to in-memory repositories (plain object lists) to run without external services; SQLite is only a no-credentials fallback in the factory to avoid boot failures.
+- **In-memory HTTP cache**: GET responses are cached in-process; cache loss on restart is acceptable because it is used by a single service and not shared with others.
+- **Async, reliable transaction publication**: `BullMQ + Redis` guarantee deferred creation of transactions. The request path only writes to the queue, so response latency is influenced only by enqueue time, not by the transaction write itself.
+- **JWT auth + role-based access control**: clear separation of permissions for user, stockman, and admin flows.
 
-## Predefined items (in-memory)
+## Architecture at a Glance
 
-The in-memory items repository starts with:
+- **Controllers** expose HTTP endpoints and apply guards/interceptors.
+- **Services** hold business logic and are kept storage-agnostic via repositories.
+- **Repositories** encapsulate persistence details (Postgres / in-memory).
+- **Queue worker** persists transaction records asynchronously.
+- **Cache interceptors** reduce repeat read load for item queries.
 
-- Widget A (Standard widget) qty 120
-- Gizmo B (High-torque gizmo) qty 45
-- Bolt Pack (Box of 50 bolts) qty 300
+## Local Run (minimal)
 
-## Postman quick test (all features)
+1) Install dependencies
 
-### 0) Start the API
+```bash
+pnpm install
+```
 
-- `pnpm run start:dev`
-- Base URL: `http://localhost:3000`
+2) Set environment variables
 
-### 1) Login (get JWTs)
+- `DB_DRIVER=memory` for the fast in-memory mode
+- `DB_DRIVER=pg` for PostgreSQL (requires `PG_*` env vars)
+- Redis connection for BullMQ: `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`
+- `JWT_SECRET` for signing access tokens
 
-Create a Postman collection with three requests:
+3) Start the API
 
-- `POST /auth/login`
-  - Body (JSON):
-    - `{"username":"user","password":"user"}`
-  - Copy `access_token` from the response
-- `POST /auth/login`
-  - Body (JSON):
-    - `{"username":"stockman","password":"stockman"}`
-  - Copy `access_token` from the response
-- `POST /auth/login`
-  - Body (JSON):
-    - `{"username":"admin","password":"admin"}`
-  - Copy `access_token` from the response
+```bash
+pnpm run start:dev
+```
 
-Use the copied token as the `Authorization` header for all protected requests:
+## Request Flow Example (stock adjustment)
 
-- `Authorization: Bearer <access_token>`
+1) **REST call** to `/items/:uuid/restock` or `/items/:uuid/withdraw`.
+2) **Item quantity** is updated immediately via the repository.
+3) **Transaction event** is enqueued to BullMQ.
+4) **Worker** consumes the job and persists the transaction record (with retries on failure).
 
-### 2) View items (any logged-in user)
+## TODO
 
-- `GET /items`
-- `GET /items/:uuid`
+- Add Docker + Docker Compose + setup instructions
+- Filtering and sorting for list endpoints
+- Request validation (DTO + pipes)
+- Logging strategy
+- Tests (unit + integration)
+- Consistent error handling
 
-Tip: grab an item `uuid` from the `GET /items` response.
-
-### 3) Create an item (admin only)
-
-- `POST /items`
-  - Headers: `Authorization` (admin token)
-  - Body (JSON):
-    - `{"name":"Cable Set","description":"Pack of 10","quantity":25}`
-
-### 4) Edit an item (admin only)
-
-- `PATCH /items/:uuid`
-  - Headers: `Authorization` (admin token)
-  - Body (JSON):
-    - `{"name":"Cable Set XL","description":"Pack of 20"}`
-
-### 5) Delete an item (admin only)
-
-- `DELETE /items/:uuid`
-  - Headers: `Authorization` (admin token)
-
-### 6) Restock an item (stockman or admin)
-
-- `POST /items/:uuid/restock`
-  - Headers: `Authorization` (stockman or admin token)
-  - Body (JSON):
-    - `{"quantity":10}`
-
-### 7) Withdraw an item (stockman or admin)
-
-- `POST /items/:uuid/withdraw`
-  - Headers: `Authorization` (stockman or admin token)
-  - Body (JSON):
-    - `{"quantity":5}`
-
-### 8) View transactions
-
-- As user (only own transactions):
-  - `GET /transactions`
-  - `GET /transactions/:uuid`
-- As stockman/admin (all transactions):
-  - `GET /transactions`
-  - `GET /transactions/:uuid`
-
-Note: restock/withdraw endpoints create transactions asynchronously via the broker. If a transaction does not appear immediately, retry `GET /transactions` after a second.
-
-### 9) Update a transaction (stockman or admin)
-
-- `PATCH /transactions/:uuid`
-  - Headers: `Authorization` (stockman or admin token)
-  - Body (JSON):
-    - `{"quantity":7,"description":"Adjusted quantity"}`
-
-### 10) Delete a transaction (admin only)
-
-- `DELETE /transactions/:uuid`
-  - Headers: `Authorization` (admin token)

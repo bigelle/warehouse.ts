@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { Item } from "src/items/entities/item";
 import { ItemCursor, ItemRepository } from "./item.repository.abstract";
-import { Transaction } from "typeorm";
 
 @Injectable()
 export class InMemoryItemRepository extends ItemRepository {

@@ -36,10 +36,12 @@ export class PgTransactionRepository extends TransactionRepository {
     }
 
     getTransactionsByCreator(creator_uuid: string): Promise<Transaction[]> {
+        creator_uuid
         throw new Error("Method not implemented.");
     }
 
     getTransactionByUuid(uuid: string): Promise<Transaction> {
+        uuid
         throw new Error("Method not implemented.");
     }
 
@@ -79,10 +81,14 @@ export class PgTransactionRepository extends TransactionRepository {
     }
 
     updateTransaction(uuid: string, quantity?: number, description?: string): Promise<Transaction> {
+        uuid
+        quantity
+        description
         throw new Error("Method not implemented.");
     }
 
     deleteTransaction(uuid: string): Promise<void> {
+        uuid
         throw new Error("Method not implemented.");
     }
 }

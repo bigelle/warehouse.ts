@@ -1,7 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { CreateTransactionInput, TransactionCursor, TransactionRepository } from "./transaction.repository.abstract";
 import { Transaction } from "src/transactions/entities/transaction";
-import { TransactionAction } from "src/transactions/transaction-action.enum";
 import { User } from "src/auth/entities/user";
 import { Item } from "src/items/entities/item";
 
