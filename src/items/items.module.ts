@@ -10,6 +10,7 @@ import { ConfigService } from "@nestjs/config";
 import { PgItemRepository } from "src/database/pg-item.repository";
 import { DatabaseModule } from "src/database/database.module";
 import { TransactionQueueModule } from "src/transaction-queue/transaction-queue.module";
+import { CacheModule } from "@nestjs/cache-manager";
 
 @Module({
     controllers: [ItemsController],

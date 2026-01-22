@@ -12,6 +12,7 @@ import { Item } from './items/entities/item';
 import { BullModule } from '@nestjs/bullmq';
 import { TransactionQueueModule } from './transaction-queue/transaction-queue.module';
 import { Transaction } from './transactions/entities/transaction';
+import { CacheModule } from '@nestjs/cache-manager';
 
 @Module({
     imports: [
@@ -59,6 +60,10 @@ import { Transaction } from './transactions/entities/transaction';
             })
         }),
         TransactionQueueModule,
+        CacheModule.register({
+            isGlobal: true,
+            ttl: 30*1000,
+        }),
     ],
     controllers: [AppController],
     providers: [AppService],

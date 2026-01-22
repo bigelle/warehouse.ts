@@ -11,8 +11,6 @@ import { CreateItemResponseDto } from "./dto/create-item-response.dto";
 import { ItemResponseDto } from "./dto/item-response.dto";
 import { DeleteItemResponseDto } from "./dto/delete-item-response.dto";
 import { TransactionQueueService } from "src/transaction-queue/transaction-queue.service";
-import { ItemWithdrawDto } from "./dto/item-withdraw.dto";
-import { ItemRestockDto } from "./dto/item-restock.dto";
 import { AdjustStockDto } from "./dto/adjust-stock.dto";
 
 export interface RequestUser {

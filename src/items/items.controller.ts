@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, Request } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards, Request, UseInterceptors } from "@nestjs/common";
 import { ItemsService } from "./items.service";
 import { CreateItemDto } from "./dto/create-item.dto";
 import { UpdateItemDto } from "./dto/update-item.dto";
@@ -7,7 +7,7 @@ import { AuthGuard } from "src/auth/auth.guard";
 import { RolesGuard } from "src/roles/roles.guard";
 import { Roles } from "src/roles/role.decorator";
 import { UserRole } from "src/roles/role.enum";
-import { ItemRestockDto } from "./dto/item-restock.dto";
+import { CacheDebugInterceptor, MultiItemCacheInterceptor, SingleItemCacheInterceptor } from "src/http-cache/http-cache.interceptor";
 
 @Controller("items")
 @UseGuards(AuthGuard, RolesGuard)
@@ -15,11 +15,19 @@ export class ItemsController {
     constructor(private itemsService: ItemsService) { }
 
     @Get()
+    @UseInterceptors(
+        MultiItemCacheInterceptor,
+        CacheDebugInterceptor,
+    )
     listItems() {
         return this.itemsService.listItems();
     }
 
     @Get(":uuid")
+    @UseInterceptors(
+        SingleItemCacheInterceptor,
+        CacheDebugInterceptor,
+    )
     getItem(@Param("uuid") uuid: string) {
         return this.itemsService.getItem(uuid);
     }
